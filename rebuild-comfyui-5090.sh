@@ -54,6 +54,17 @@ for cmd in curl git; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "[rebuild] FAILED: required command missing: $cmd" >&2; exit 1; }
 done
 
+# aria2c is strongly preferred for downloads: this host's single-connection
+# Hugging Face speed is ~2 MB/s, but 16 parallel connections reach ~200 MB/s.
+# Install it when missing; fall back to curl when the install fails.
+if ! command -v aria2c >/dev/null 2>&1; then
+  if apt-get install -y -qq aria2 >/dev/null 2>&1; then
+    log "installed aria2c for parallel downloads"
+  else
+    warn "aria2c unavailable, downloads will use single-connection curl (slow)"
+  fi
+fi
+
 # ---------------------------------------------------------------- paths
 if [ -d /opt/workspace-internal/ComfyUI ]; then
   COMFY=/opt/workspace-internal/ComfyUI
@@ -95,7 +106,25 @@ download() {
     log "resuming partial file ($have of $expected bytes): $(basename "$dest")"
   fi
   log "downloading $(basename "$dest") (${expected} bytes)..."
-  if curl -fL --retry 3 --retry-delay 5 -C - -o "$dest" "$url"; then
+  # aria2c first: 16 parallel connections (~200 MB/s here) vs ~2 MB/s for
+  # single-connection curl. Falls back to curl when aria2c is absent/fails.
+  local ok=0
+  if command -v aria2c >/dev/null 2>&1; then
+    if aria2c -x 16 -s 16 -k 1M -c --file-allocation=none --allow-overwrite=true -d "$(dirname "$dest")" -o "$(basename "$dest")" "$url" >/dev/null 2>&1; then
+      ok=1
+    else
+      warn "aria2c failed for $(basename "$dest"), falling back to curl"
+    fi
+  fi
+  if [ "$ok" -eq 0 ]; then
+    if curl -fL --retry 3 --retry-delay 5 -C - -o "$dest" "$url"; then
+      ok=1
+    else
+      fail "download failed: $url"
+      return 1
+    fi
+  fi
+  if [ "$ok" -eq 1 ]; then
     local have
     have=$(stat -c%s "$dest")
     local lo=$((expected - expected / 100))
