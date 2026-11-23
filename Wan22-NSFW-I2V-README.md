@@ -80,7 +80,7 @@ download URL). WAN General NSFW also has a Hugging Face mirror.
 - A 4-step lightx2v LoRA exists for Wan 2.2 I2V and cuts renders sharply, but
   it is built for 4-step sampling and users report it kills motion and causes
   ghosting. It is not installed. If you add one, the validator expects CFG 1.0
-  and an 8-step (or 4-step) split; do not leave CFG at 3.5.
+  and a matching 4-step or 8-step split; do not leave CFG at 3.5.
 
 ## Checking the output
 
