@@ -11,15 +11,21 @@ this repo.
   Wan 2.2, `--all` does both. Skips files already present at the right
   size, resumes partial downloads, verifies sizes and safetensors headers,
   starts ComfyUI on port 8080 at the end.
-- `MiniMax-H3-NSFW-FL2VA.json` - v1 H3 workflow, video only.
+- `MiniMax-H3-NSFW-FL2VA.json` - v1 H3 workflow, video only. Quality
+  settings: 1344x768, 124 frames at 24 FPS, 20 steps, res_multistep, CFG 1,
+  no turbo LoRA, model-only Mystic V5 at 0.5.
 - `MiniMax-H3-NSFW-FL2VA-v2.json` - v2 H3 workflow, adds the audio VAE
-  path so renders keep their audio track. Use this one.
-- `MiniMax-H3-NSFW-FL2VA-README.md` - H3 settings, audio notes, VRAM
-  fallbacks.
+  path so renders keep their audio track. Same quality settings as v1.
+  Use this one.
+- `MiniMax-H3-NSFW-FL2VA-README.md` - H3 settings, audio notes, Fast draft,
+  VRAM fallbacks.
 - `Wan22-NSFW-I2V.json` - Wan 2.2 A14B image-to-video workflow,
-  1280x720, 121 frames, 20 steps in two passes. No audio.
+  1280x720, 81 frames at 16 FPS, 30 steps split 15/15, CFG 3.5,
+  `wan_2.1_vae.safetensors`. No audio.
 - `Wan22-NSFW-I2V-README.md` - Wan settings and LoRA candidates.
-- `validate_wan22.py` - validates the Wan workflow JSON.
+- `validate_wan22.py` - preflights both the Wan and H3 workflow JSONs:
+  native frame grids, VAE families, CFG, samplers, step splits and LoRA
+  wiring.
 
 ## Notes
 

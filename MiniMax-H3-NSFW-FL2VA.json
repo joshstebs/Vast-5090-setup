@@ -114,7 +114,7 @@
       ],
       "flags": {},
       "order": 4,
-      "mode": 0,
+      "mode": 4,
       "inputs": [
         {
           "name": "model",
@@ -140,7 +140,8 @@
           "name": "CLIP",
           "type": "CLIP",
           "links": [
-            4
+            6,
+            8
           ],
           "slot_index": 0
         }
@@ -156,14 +157,14 @@
     },
     {
       "id": 5,
-      "type": "LoraLoader",
+      "type": "LoraLoaderModelOnly",
       "pos": [
         780,
         20
       ],
       "size": [
         320,
-        120
+        82
       ],
       "flags": {},
       "order": 5,
@@ -173,11 +174,6 @@
           "name": "model",
           "type": "MODEL",
           "link": 3
-        },
-        {
-          "name": "clip",
-          "type": "CLIP",
-          "link": 4
         }
       ],
       "outputs": [
@@ -188,23 +184,13 @@
             5
           ],
           "slot_index": 0
-        },
-        {
-          "name": "CLIP",
-          "type": "CLIP",
-          "links": [
-            6,
-            8
-          ],
-          "slot_index": 0
         }
       ],
       "properties": {
-        "Node name for S&R": "LoraLoader"
+        "Node name for S&R": "LoraLoaderModelOnly"
       },
       "widgets_values": [
         "MysticXXX_MMH3-V5.safetensors",
-        0.5,
         0.5
       ]
     },
@@ -301,8 +287,8 @@
       },
       "widgets_values": [
         "A cinematic video of a woman dancing in warm evening light, natural fluid motion, photorealistic, high detail",
-        1280,
-        720,
+        1344,
+        768,
         124
       ]
     },
@@ -396,9 +382,9 @@
       "widgets_values": [
         123456789,
         "randomize",
-        8,
+        20,
         1,
-        "euler_ancestral",
+        "res_multistep",
         "simple",
         1
       ]
@@ -584,14 +570,6 @@
       "MODEL"
     ],
     [
-      4,
-      4,
-      1,
-      5,
-      1,
-      "CLIP"
-    ],
-    [
       5,
       5,
       0,
@@ -601,7 +579,7 @@
     ],
     [
       6,
-      5,
+      4,
       1,
       7,
       0,
@@ -617,7 +595,7 @@
     ],
     [
       8,
-      5,
+      4,
       1,
       8,
       0,
