@@ -1,66 +1,108 @@
 # MiniMax-H3-NSFW-FL2VA
 
-Text-to-video and image-to-video workflow for MiniMax H3 (FL2VA) with the NSFW LoRAs.
+Text-to-video and image-to-video workflow for MiniMax H3 (FL2VA) with the NSFW LoRA.
 
-## v2: audio (MiniMax-H3-NSFW-FL2VA-v2.json)
+## v2 and v1: quality settings
 
-v2 is v1 plus the audio path. Nothing else changed: same diffusion model, text encoder, LoRA strengths, 8 steps, 1280x720, 124 frames.
+Both checked-in graphs are the quality version:
 
-What changed:
-- New VAELoader loads minimax_h3_audio_vae_fp32.safetensors (already on the box, 0.61 GB). The audio VAE is not connected to MiniMaxH3ImageToVideo, it is only used at decode time.
-- New VAEDecodeAudio node decodes the audio half of the same sampled latent the video decoder reads. Both decoders branch off the one KSampler output, so audio and video stay in sync by construction. That is why v1 came out silent: VAEDecode only reads the video half, and the audio half was generated every run and then thrown away.
-- CreateVideo now takes the decoded AUDIO on its optional audio input (fps 24, bit depth 8). SaveVideo is unchanged: the audio is muxed into the MP4 by CreateVideo, so no ffmpeg step is needed.
-- The prompt in MiniMaxH3ImageToVideo now describes the sound. H3 generates audio from the prompt, so describe the dialogue, sound effects, or music in the prompt or the clip may come out quiet. Edit the Audio sentence to match each scene.
+- Canvas: 1344x768. This is H3's native 16:9 size (768 is divisible by 32).
+  1280x720 is not valid for H3 because 720 is not divisible by 32.
+- Frames: 124 (about 5 seconds at 24 FPS). H3 uses the 17k+5 grid, so the
+  valid lengths are 124, 243 and 362 (about 5, 10 and 15 seconds).
+- Sampler: `res_multistep`, scheduler `simple`, 20 steps, CFG 1.0.
+- Negative prompt: empty. At CFG 1.0 it has no effect, and H3's native graph
+  uses a positive-only `BasicGuider`.
+- Turbo LoRA: present but bypassed. The 8-step lightx2v turbo LoRA is a Fast
+  draft path, not a quality path. Do not run 20 steps with it enabled.
+- Sigma shift: video 12, audio 3.
 
-Note on steps: v1 already ran 8 steps with the 8-step turbo LoRA, not 4. The 4-step turbo LoRA is a different file and is not in this workflow.
+v2 is v1 plus the audio path. v1 is video-only; it has no audio VAE or
+VAEDecodeAudio node. The quality settings above are identical in both files.
 
-## Max-quality variant (20 steps, no turbo LoRA)
+## Audio (v2 only)
 
-- Bypass the turbo LoraLoader (node 4, the lightx2v 8-step LoRA), keep Mystic V5 at 0.5.
-- KSampler steps 8 to 20, keep euler_ancestral, scheduler simple, CFG 1.0.
-- Keep 1280x720, 124 frames (or 1344x768, the official 768p canvas).
-- Expect roughly 2 to 3 times the render time of the 8-step run. The 10 second 420p clip took 89 seconds at 8 steps, so a 5 second 720p clip at 20 steps will take several minutes.
-- Do not run 20 steps with the turbo LoRA still on: the turbo LoRA is distilled for few-step sampling and extra steps with it on will hurt quality.
+- New VAELoader loads minimax_h3_audio_vae_fp32.safetensors. The audio VAE is
+  not connected to MiniMaxH3ImageToVideo; it is only used at decode time.
+- New VAEDecodeAudio node decodes the audio half of the same sampled latent the
+  video decoder reads. Both decoders branch off the one KSampler output, so
+  audio and video stay in sync by construction.
+- CreateVideo takes the decoded AUDIO on its optional audio input (fps 24,
+  bit depth 8). SaveVideo muxes the audio into the MP4; no ffmpeg step is
+  needed.
+- H3 generates audio from the prompt. Describe dialogue, sound effects or
+  music in the prompt or the clip may come out quiet.
+
+## Fast draft variant (8 steps)
+
+The separate JoshBox graph `workflows/minimax-h3-fast.json` is the supported
+Fast path: official 8-step turbo LoRA at strength 1, `res_multistep`, 8 steps,
+CFG 1, 1344x768. On this box, the equivalent is:
+
+- Un-bypass the turbo LoRA (node 4, the lightx2v 8-step LoRA).
+- Set KSampler steps to 8.
+- Keep `res_multistep`, `simple`, CFG 1.0.
+- Keep 1344x768 and 124 frames.
+- Expect a fast draft, not final quality.
+
+Do not run 8 steps without the turbo LoRA, and do not run 20 steps with it on.
 
 ## VRAM caveat
 
-- 720p with audio on a 32 GB card is tight. The earlier 10 second 420p render used 25.5 of 32.6 GB with video only, and the audio VAE decode adds more on top.
-- If a render runs out of memory, first drop to 960x544, or cut frames to 107 (about 4.5 seconds). Either change frees a lot of VRAM. If it still fails, drop to 736x416, the size that already rendered fine.
+- 1344x768 with audio on a 32 GB card is tight. If a render runs out of memory,
+  first drop to 960x544 or 736x416 (both are valid 32-pixel canvases), or cut
+  frames to 107 (about 4.5 seconds; 107 is on the 17k+5 grid).
+- Do not use 1280x720: it is off the 32-pixel grid and the preflight validator
+  rejects it.
 
 ## Checking the audio after a render
 
-- Run ffprobe on the saved MP4 and look for an audio stream: ffprobe -hide_banner <file.mp4> should list a video stream and an audio stream (aac, 32 kHz stereo).
-- If the MP4 has no audio stream, check that the CreateVideo audio input is connected and the prompt describes a sound.
+- Run ffprobe on the saved MP4 and look for an audio stream:
+  `ffprobe -hide_banner <file.mp4>` should list a video stream and an audio
+  stream (aac, 32 kHz stereo).
+- If the MP4 has no audio stream, check that the CreateVideo audio input is
+  connected and the prompt describes a sound.
 
 ## How to use
 
-- **Text-to-video (default):** the LoadImage node is bypassed. Just edit the prompt in the MiniMaxH3ImageToVideo node and queue.
-- **Image-to-video:** right-click the LoadImage node, turn Bypass off, pick your first-frame image, queue. The image becomes the first frame.
+- **Text-to-video (default):** the LoadImage node is bypassed. Just edit the
+  prompt in the MiniMaxH3ImageToVideo node and queue.
+- **Image-to-video:** right-click the LoadImage node, turn Bypass off, pick the
+  first-frame image, queue. The image becomes the first frame.
 
 ## Settings in this workflow
 
 - Diffusion model: minimax_h3_fl2va_pruned_int8_convrot.safetensors
 - Text encoder: qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors (type: minimax)
-- Video VAE: minimax_h3_video_vae_fp16.safetensors
-- Turbo LoRA (lightx2v 8-step): strength 1.0
-- NSFW LoRA: Mystic XXX V5 FL2VA at 0.5 (author range 0.2-1)
-- Sampler: euler_ancestral, scheduler simple, 8 steps, CFG 1.0
-- Size: 1280x720, 124 frames (about 5 seconds at 24 fps)
+- Video VAE: minimax_h3_video_vae_fp16.safetensors on this box. JoshBox's
+  catalog installs minimax_h3_video_vae_int8_convrot.safetensors; both are
+  H3 video VAEs and the validator accepts either `minimax_h3_video_vae_*`.
+- Turbo LoRA (lightx2v 8-step): strength 1.0, bypassed in the quality graph
+- NSFW LoRA: Mystic XXX V5 FL2VA at 0.5, applied with LoraLoaderModelOnly.
+  The author range is 0.2 to 1; 0.2 to 0.6 is the recommended range for this
+  graph. Do not patch the Qwen3-VL text encoder with an H3 style LoRA.
+- Sampler: res_multistep, scheduler simple, 20 steps, CFG 1.0
+- Size: 1344x768, 124 frames (about 5 seconds at 24 FPS)
 - Sigma shift: video 12, audio 3 (node defaults)
 
 ## Swapping the NSFW LoRA
 
-- NSFW Unlocked V2 / V2.1 / V3.1_B: use 0.5 (author range 0.3-1), same sampler and steps.
+- NSFW Unlocked V2 / V2.1 / V3.1_B: use 0.5 (author range 0.3 to 1), same
+  sampler and steps.
 - General NSFW FL2VA: use 0.8 solo.
-- Stacking two NSFW LoRAs: drop each to 0.55-0.65, keep the turbo LoRA at 1.0.
+- Stacking two NSFW LoRAs: drop each to 0.55 to 0.65, keep the turbo LoRA at
+  1.0 only in the Fast graph.
 
 ## Ref2VA (reference-to-video)
 
-Not in this file. Swap the diffusion model to minimax_h3_ref2va_pruned_int8_convrot.safetensors,
-use MysticXXX_MMH3-V5-ref2va.safetensors, and use the MiniMaxH3ReferenceToVideo node instead.
+Not in this file. Swap the diffusion model to
+minimax_h3_ref2va_pruned_int8_convrot.safetensors, use
+MysticXXX_MMH3-V5-ref2va.safetensors, and use the MiniMaxH3ReferenceToVideo
+node instead.
 
 ## Notes
 
 - Negative prompt is empty on purpose: at CFG 1.0 it has no effect.
 - Audio VAE is not used in v1 (video only). v2 wires it in, see above.
-- If the box ever restarts, ComfyUI does not auto-start: relaunch it on port 8080.
+- If the box ever restarts, ComfyUI does not auto-start: relaunch it on port
+  8080.

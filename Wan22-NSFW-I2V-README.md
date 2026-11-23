@@ -10,12 +10,19 @@ node list, validated links, no turbo-mode switch machinery.
 - Diffusion models: wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors and
   wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors (14.29 GB each)
 - Text encoder: umt5_xxl_fp8_e4m3fn_scaled.safetensors (type: wan)
-- VAE: wan2.2_vae.safetensors (the official template uses wan_2.1_vae instead;
-  either works, this file uses wan2.2_vae as installed by the rebuild script)
+- VAE: wan_2.1_vae.safetensors. This is the VAE the Wan 2.2 14B I2V template
+  and model card use. `wan2.2_vae.safetensors` belongs to the 5B TI2V model;
+  loading it here is a model/VAE mismatch and is rejected by the preflight
+  validator.
 - Sampler: two KSamplerAdvanced passes, high-noise expert first, low-noise
-  expert second. 20 steps total, split 0 to 10 then 10 to 20, CFG 1.0,
-  euler, scheduler simple, ModelSamplingSD3 shift 5.0 on both experts
-- Size: 1280x720, 121 frames (about 5 seconds at 24 fps)
+  expert second. 30 steps total, split 0 to 15 then 15 to 30, CFG 3.5,
+  euler, scheduler simple, ModelSamplingSD3 shift 5.0 on both experts.
+  CFG 1.0 is only correct with a 4- or 8-step Lightning/distill LoRA, not with
+  the base model.
+- Size: 1280x720, 81 frames (about 5 seconds at 16 FPS). Wan 2.2 14B is trained
+  around 81 frames at 16 FPS. Running 121 frames at 24 FPS produces a clip that
+  plays too fast, burns the first frames into the motion, and drifts at the
+  tail.
 - No audio: Wan 2.2 generates silent video. H3 is the model to use when the
   clip needs sound.
 
@@ -32,11 +39,14 @@ Wan 2.2 I2V A14B LoRAs come as HIGH and LOW files, one per expert. This
 workflow has both slots built in and bypassed, so it runs clean with no LoRA
 loaded. To use an NSFW LoRA:
 
-- Put the HIGH file in node 3 (LoraLoaderModelOnly, after the high-noise
-  UNETLoader) and the LOW file in node 4 (after the low-noise UNETLoader).
-- Right-click each node and turn Bypass off.
-- Strength 1.0 is the usual starting point. Drop to 0.5 to 0.8 if the motion
-  gets mushy.
+- Put the LOW file in node 4 (LoraLoaderModelOnly, after the low-noise
+  UNETLoader). Start at 0.5 to 0.8 if motion gets mushy.
+- Do not apply an active LoRA to the high-noise expert (node 3). The
+  high-noise LoRA can override the starting image and break the I2V first
+  frame; the low-noise expert is the safe place for style and NSFW LoRAs.
+- Right-click node 4 and turn Bypass off.
+- A matching high/low pair trained for 14B can be used, but the high-noise
+  slot is intentionally left bypassed for image-to-video.
 
 ## NSFW LoRA candidates (not downloaded, pick first)
 
@@ -56,24 +66,24 @@ download URL). WAN General NSFW also has a Hugging Face mirror.
 
 ## If a render runs out of memory
 
-- First drop to 960x544, or cut length to 81 frames (about 3.4 seconds at
-  24 fps, the length Wan was trained around).
+- First drop to 960x544, or keep 1280x720 and stay at 81 frames.
 - The two FP8 experts plus the umt5 encoder are heavy: at 720p the render
   needs most of the 32 GB card. Do not run H3 and Wan renders at the same time.
 
 ## First render time
 
-- Without a lightning LoRA, a 720p 121-frame render at 20 steps takes roughly
-  8 to 10 minutes on this card. For a quick smoke test, run 640x640 at
-  81 frames first (a few minutes), then go to 720p.
-- A 4-step lightx2v LoRA exists for Wan 2.2 I2V and cuts renders to about
-  70 to 100 seconds, but it is built for 4-step sampling and users report it
-  kills motion and causes ghosting. Not installed. Add it later only if speed
-  matters more than motion quality.
+- Without a lightning LoRA, a 720p 81-frame render at 30 steps is longer than
+  the old 20-step recipe. Benchmark one clip on the current card before
+  committing to a batch.
+- For a quick smoke test, run 640x640 at 81 frames first (a few minutes), then
+  go to 720p.
+- A 4-step lightx2v LoRA exists for Wan 2.2 I2V and cuts renders sharply, but
+  it is built for 4-step sampling and users report it kills motion and causes
+  ghosting. It is not installed. If you add one, the validator expects CFG 1.0
+  and an 8-step (or 4-step) split; do not leave CFG at 3.5.
 
 ## Checking the output
 
 - SaveVideo writes Wan22_NSFW_I2V files to ComfyUI/output/video/.
 - Play the clip and check the motion holds together for the full 5 seconds.
-  Wan drifts on long clips; if the end of the clip falls apart, shorten to
-  81 frames.
+  Wan drifts on longer clips; 81 frames at 16 FPS is the native length.
