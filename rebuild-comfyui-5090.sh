@@ -18,8 +18,8 @@
 #   free 21 GB. Uncomment the optional line in part 1 to restore it.
 #
 # What Part 2 installs (Wan 2.2 A14B image-to-video, FP8):
-#   high + low noise experts, umt5 text encoder, Wan 2.2 VAE.
-#   Total download about 36.7 GB, after deleting Ref2VA (21 GB freed).
+#   high + low noise experts, umt5 text encoder, Wan 2.1 VAE (the 14B I2V
+#   VAE). Total download about 35.6 GB, after deleting Ref2VA (21 GB freed).
 #
 # Hugging Face downloads need no login for these public repos.
 # Civitai downloads DO need an API token for mature content. See part 1,
@@ -334,8 +334,10 @@ part2() {
     "$MODELS/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors" 14294742832
   download "$HF/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors" \
     "$MODELS/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors" 6735906897
-  download "$HF/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors" \
-    "$MODELS/vae/wan2.2_vae.safetensors" 1409400960
+  # Wan 2.2 14B uses the Wan 2.1 VAE. wan2.2_vae.safetensors belongs to the
+  # 5B TI2V model and is not used by this 14B graph.
+  download "$HF/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors" \
+    "$MODELS/vae/wan_2.1_vae.safetensors" 253815318
 
   log "--- C. Workflow files ---"
   copy_workflows
@@ -344,9 +346,9 @@ part2() {
   verify_file "$MODELS/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors" 14294742832
   verify_file "$MODELS/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors" 14294742832
   verify_file "$MODELS/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors" 6735906897
-  verify_file "$MODELS/vae/wan2.2_vae.safetensors" 1409400960
+  verify_file "$MODELS/vae/wan_2.1_vae.safetensors" 253815318
   verify_headers "$MODELS/diffusion_models"
-  log "Part 2 done. Total downloaded about 36.7 GB. Ref2VA deletion freed about 21 GB."
+  log "Part 2 done. Total downloaded about 35.6 GB. Ref2VA deletion freed about 21 GB."
 }
 
 # ---------------------------------------------------------------- workflows
