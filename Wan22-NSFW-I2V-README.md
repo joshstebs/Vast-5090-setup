@@ -87,3 +87,12 @@ download URL). WAN General NSFW also has a Hugging Face mirror.
 - SaveVideo writes Wan22_NSFW_I2V files to ComfyUI/output/video/.
 - Play the clip and check the motion holds together for the full 5 seconds.
   Wan drifts on longer clips; 81 frames at 16 FPS is the native length.
+
+## Verified VAE fix test
+
+The Wan 2.1 VAE swap was tested on the evening of November 21, 2026 EST and
+recorded again on November 22. The workflow had used `wan2.2_vae` while the
+Wan 2.2 I2V model is built on the Wan 2.1 latent space. Switching to
+`wan_2.1_vae.safetensors` (253,815,318 bytes) fixed the render. The saved test
+clip was `output/Wan22_NSFW_I2V_00001_.mp4`: 311,641 bytes, 640x640, 81 frames,
+3.375 seconds, verified with ffprobe.
