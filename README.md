@@ -31,8 +31,9 @@ this repo.
 
 - Four NSFW LoRAs are Civitai-only and need an API token to download:
   Mystic XXX v5 FL2VA, Mystic XXX v5 Ref2VA, Unlocked V2.1, Unlocked
-  V3.1_B. The rebuild script has commented template lines for them.
-  The workflows run without them.
+  V3.1_B. The rebuild script downloads them only when `CIVITAI_TOKEN`
+  is set in the environment, and skips them otherwise. The workflows run
+  without them.
 - The box's disk is the day-to-day copy. The durable model backup lives
   in Cloudflare R2. This repo holds the small files only.
 - Instance: Vast.ai 61663440, RTX 5090, stopped. Storage about $0.44/day.
